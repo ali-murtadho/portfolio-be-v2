@@ -1,0 +1,15 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+/bin/
+*.exe
+
+# Uploaded media (runtime storage)
+/media/
+
+# OS / editor
+.DS_Store
+*.log

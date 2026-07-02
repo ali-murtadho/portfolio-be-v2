@@ -1,0 +1,1658 @@
+openapi: 3.0.3
+info:
+  title: Portfolio System - Backend API
+  description: |
+    REST API untuk Portfolio System. Semua request dan respons berbentuk JSON,
+    kecuali upload media (`multipart/form-data`) dan retrieval media (binary).
+
+    Endpoint `/admin/*` dan `/auth/refresh` membutuhkan header
+    `Authorization: Bearer <token>`.
+  version: 1.0.0
+servers:
+  - url: /api/v1
+    description: Base path API
+tags:
+  - name: Health
+  - name: Auth
+  - name: Profile
+  - name: Social Links
+  - name: Technologies
+  - name: Projects
+  - name: Skills
+  - name: Experience
+  - name: Education
+  - name: Certifications
+  - name: Contact
+  - name: Messages
+  - name: Media
+  - name: Blog
+  - name: Dashboard
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Status layanan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+                password:
+                  type: string
+                  example: secret
+      responses:
+        '200':
+          description: Token JWT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh token
+      responses:
+        '200':
+          description: Token JWT baru
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /profile:
+    get:
+      tags: [Profile]
+      summary: Ambil profil publik
+      security: []
+      responses:
+        '200':
+          description: Profil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+
+  /admin/profile:
+    put:
+      tags: [Profile]
+      summary: Update profil (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          description: Profil terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/social-links:
+    post:
+      tags: [Social Links]
+      summary: Buat social link (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialLinkInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialLink'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/social-links/{id}:
+    put:
+      tags: [Social Links]
+      summary: Update social link (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialLinkInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialLink'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Social Links]
+      summary: Hapus social link (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /technologies:
+    get:
+      tags: [Technologies]
+      summary: List teknologi (publik)
+      security: []
+      responses:
+        '200':
+          description: Daftar teknologi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Technology'
+
+  /admin/technologies:
+    post:
+      tags: [Technologies]
+      summary: Buat teknologi (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  example: Go
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Technology'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/technologies/{id}:
+    delete:
+      tags: [Technologies]
+      summary: Hapus teknologi (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects:
+    get:
+      tags: [Projects]
+      summary: List proyek (publik)
+      security: []
+      parameters:
+        - name: technology
+          in: query
+          description: Filter berdasarkan technology ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Daftar proyek
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+
+  /projects/{slug}:
+    get:
+      tags: [Projects]
+      summary: Detail proyek berdasarkan slug (publik)
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Proyek
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/projects:
+    post:
+      tags: [Projects]
+      summary: Buat proyek (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/projects/{id}:
+    put:
+      tags: [Projects]
+      summary: Update proyek (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Projects]
+      summary: Hapus proyek (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /skills:
+    get:
+      tags: [Skills]
+      summary: List skill dikelompokkan per kategori (publik)
+      security: []
+      responses:
+        '200':
+          description: Daftar kategori beserta skill
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SkillCategory'
+
+  /admin/skill-categories:
+    post:
+      tags: [Skills]
+      summary: Buat kategori skill (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillCategoryInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillCategory'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/skill-categories/{id}:
+    put:
+      tags: [Skills]
+      summary: Update kategori skill (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillCategoryInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillCategory'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Skills]
+      summary: Hapus kategori skill (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/skills:
+    post:
+      tags: [Skills]
+      summary: Buat skill (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/skills/{id}:
+    put:
+      tags: [Skills]
+      summary: Update skill (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Skills]
+      summary: Hapus skill (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /experience:
+    get:
+      tags: [Experience]
+      summary: List pengalaman (publik)
+      security: []
+      responses:
+        '200':
+          description: Daftar pengalaman
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Experience'
+
+  /admin/experience:
+    post:
+      tags: [Experience]
+      summary: Buat pengalaman (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperienceInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experience'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/experience/{id}:
+    put:
+      tags: [Experience]
+      summary: Update pengalaman (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExperienceInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experience'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Experience]
+      summary: Hapus pengalaman (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /education:
+    get:
+      tags: [Education]
+      summary: List pendidikan (publik)
+      security: []
+      responses:
+        '200':
+          description: Daftar pendidikan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Education'
+
+  /admin/education:
+    post:
+      tags: [Education]
+      summary: Buat pendidikan (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EducationInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Education'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/education/{id}:
+    put:
+      tags: [Education]
+      summary: Update pendidikan (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EducationInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Education'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Education]
+      summary: Hapus pendidikan (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /certifications:
+    get:
+      tags: [Certifications]
+      summary: List sertifikasi (publik)
+      security: []
+      responses:
+        '200':
+          description: Daftar sertifikasi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Certification'
+
+  /admin/certifications:
+    post:
+      tags: [Certifications]
+      summary: Buat sertifikasi (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CertificationInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Certification'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/certifications/{id}:
+    put:
+      tags: [Certifications]
+      summary: Update sertifikasi (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CertificationInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Certification'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Certifications]
+      summary: Hapus sertifikasi (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /contact:
+    post:
+      tags: [Contact]
+      summary: Submit pesan kontak (publik, rate-limited)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senderName, senderEmail, body]
+              properties:
+                senderName:
+                  type: string
+                  example: John Visitor
+                senderEmail:
+                  type: string
+                  format: email
+                  example: john@example.com
+                body:
+                  type: string
+                  example: Halo, saya tertarik bekerja sama.
+      responses:
+        '201':
+          description: Terkirim
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /admin/messages:
+    get:
+      tags: [Messages]
+      summary: List pesan (admin, urut dibuat desc)
+      responses:
+        '200':
+          description: Daftar pesan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/messages/{id}/read:
+    patch:
+      tags: [Messages]
+      summary: Tandai pesan sudah dibaca (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Ditandai dibaca
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/messages/{id}:
+    delete:
+      tags: [Messages]
+      summary: Hapus pesan (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /media/{ref}:
+    get:
+      tags: [Media]
+      summary: Ambil file media (publik)
+      security: []
+      parameters:
+        - name: ref
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Konten file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/media:
+    post:
+      tags: [Media]
+      summary: Upload media (admin, multipart)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                field:
+                  type: string
+                  enum: [image, cv]
+                  default: image
+                  description: image menerima JPEG/PNG/WebP; cv menerima PDF
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Terupload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaAsset'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+
+  /blog:
+    get:
+      tags: [Blog]
+      summary: List post published (publik, butuh BLOG_ENABLED=true)
+      security: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: tag
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Daftar post
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlogPost'
+
+  /blog/{slug}:
+    get:
+      tags: [Blog]
+      summary: Detail post berdasarkan slug (publik)
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogPost'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/blog/posts:
+    get:
+      tags: [Blog]
+      summary: List semua post (admin, draft + published)
+      responses:
+        '200':
+          description: Daftar post
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlogPost'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Blog]
+      summary: Buat post (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlogPostInput'
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogPost'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/blog/posts/{id}:
+    put:
+      tags: [Blog]
+      summary: Update post (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlogPostInput'
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogPost'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Blog]
+      summary: Hapus post (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/blog/categories:
+    get:
+      tags: [Blog]
+      summary: List kategori blog (admin)
+      responses:
+        '200':
+          description: Daftar kategori
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlogCategory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Blog]
+      summary: Buat kategori blog (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  example: Engineering
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogCategory'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/blog/categories/{id}:
+    put:
+      tags: [Blog]
+      summary: Update kategori blog (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Terbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogCategory'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Blog]
+      summary: Hapus kategori blog (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/blog/tags:
+    get:
+      tags: [Blog]
+      summary: List tag blog (admin)
+      responses:
+        '200':
+          description: Daftar tag
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlogTag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Blog]
+      summary: Buat tag blog (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  example: golang
+      responses:
+        '201':
+          description: Dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogTag'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/blog/tags/{id}:
+    delete:
+      tags: [Blog]
+      summary: Hapus tag blog (admin)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Terhapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Ringkasan dashboard (admin)
+      responses:
+        '200':
+          description: Ringkasan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    ValidationError:
+      description: Validasi gagal
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Tidak terautentikasi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Konflik (duplikat)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    PayloadTooLarge:
+      description: Ukuran melebihi batas
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    UnsupportedMediaType:
+      description: Tipe konten tidak didukung
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimited:
+      description: Terlalu banyak permintaan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - NOT_FOUND
+                - CONFLICT
+                - PAYLOAD_TOO_LARGE
+                - UNSUPPORTED_MEDIA_TYPE
+                - RATE_LIMITED
+                - INTERNAL
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: full_name is required
+            correlationId:
+              type: string
+              format: uuid
+
+    TokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsIn...
+
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        headline:
+          type: string
+        bio:
+          type: string
+        photoAssetId:
+          type: string
+          nullable: true
+        cvAssetId:
+          type: string
+          nullable: true
+        socialLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SocialLink'
+
+    ProfileInput:
+      type: object
+      required: [fullName]
+      properties:
+        fullName:
+          type: string
+          example: Jane Doe
+        headline:
+          type: string
+          example: System Analyst
+        bio:
+          type: string
+        photoAssetId:
+          type: string
+          nullable: true
+        cvAssetId:
+          type: string
+          nullable: true
+
+    SocialLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          example: GitHub
+        url:
+          type: string
+          example: https://github.com/janedoe
+        displayOrder:
+          type: integer
+          example: 0
+
+    SocialLinkInput:
+      type: object
+      required: [label, url]
+      properties:
+        label:
+          type: string
+          example: LinkedIn
+        url:
+          type: string
+          example: https://linkedin.com/in/janedoe
+        displayOrder:
+          type: integer
+          example: 1
+
+    Technology:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Go
+
+    ProjectImage:
+      type: object
+      properties:
+        assetId:
+          type: string
+        displayOrder:
+          type: integer
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        demoUrl:
+          type: string
+          nullable: true
+        repoUrl:
+          type: string
+          nullable: true
+        technologies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Technology'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectImage'
+
+    ProjectInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          example: Portfolio System
+        description:
+          type: string
+        demoUrl:
+          type: string
+          nullable: true
+        repoUrl:
+          type: string
+          nullable: true
+        technologyIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectImage'
+
+    Skill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Go
+        proficiency:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+
+    SkillInput:
+      type: object
+      required: [categoryId, name, proficiency]
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Go
+        proficiency:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+
+    SkillCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Backend
+        displayOrder:
+          type: integer
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+
+    SkillCategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: Backend
+        displayOrder:
+          type: integer
+          example: 0
+
+    Experience:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        organization:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        current:
+          type: boolean
+
+    ExperienceInput:
+      type: object
+      required: [role, organization, startDate]
+      properties:
+        role:
+          type: string
+          example: System Analyst
+        organization:
+          type: string
+          example: Acme Corp
+        startDate:
+          type: string
+          format: date
+          example: '2022-01-01'
+        endDate:
+          type: string
+          description: Kosong berarti posisi saat ini
+          example: ''
+
+    Education:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institution:
+          type: string
+        qualification:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+          nullable: true
+
+    EducationInput:
+      type: object
+      required: [institution, qualification, startDate]
+      properties:
+        institution:
+          type: string
+          example: State University
+        qualification:
+          type: string
+          example: B.Sc. Computer Science
+        startDate:
+          type: string
+          format: date
+          example: '2016-08-01'
+        endDate:
+          type: string
+          format: date
+          example: '2020-07-01'
+
+    Certification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        issuer:
+          type: string
+        issueDate:
+          type: string
+          format: date
+        credentialUrl:
+          type: string
+          nullable: true
+
+    CertificationInput:
+      type: object
+      required: [name, issuer, issueDate]
+      properties:
+        name:
+          type: string
+          example: AWS Solutions Architect
+        issuer:
+          type: string
+          example: Amazon Web Services
+        issueDate:
+          type: string
+          format: date
+          example: '2023-05-10'
+        credentialUrl:
+          type: string
+          example: https://verify.example.com/abc
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        senderName:
+          type: string
+        senderEmail:
+          type: string
+        body:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    MediaAsset:
+      type: object
+      properties:
+        reference:
+          type: string
+        url:
+          type: string
+        contentType:
+          type: string
+          example: image/png
+        sizeBytes:
+          type: integer
+          example: 20480
+
+    BlogPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        status:
+          type: string
+          enum: [draft, published]
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        authorId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlogTag'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BlogPostInput:
+      type: object
+      required: [title, body]
+      properties:
+        title:
+          type: string
+          example: Membangun API dengan Go
+        body:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published]
+          default: draft
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    BlogCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    BlogTag:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    Dashboard:
+      type: object
+      properties:
+        counts:
+          type: object
+          properties:
+            projects:
+              type: integer
+            skills:
+              type: integer
+            experiences:
+              type: integer
+            education:
+              type: integer
+            certifications:
+              type: integer
+            blogPosts:
+              type: integer
+            messages:
+              type: integer
+        unreadMessages:
+          type: integer
+        recentMessages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+
+security:
+  - bearerAuth: []
