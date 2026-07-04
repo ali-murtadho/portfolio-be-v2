@@ -37,7 +37,7 @@ func (h *BlogHandler) List(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, posts)
+	render.JSONWithRequest(w, r, http.StatusOK, posts)
 }
 
 // GetBySlug handles GET /blog/{slug}. Returns the published post detail or 404
@@ -54,7 +54,7 @@ func (h *BlogHandler) GetBySlug(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, post)
+	render.JSONWithRequest(w, r, http.StatusOK, post)
 }
 
 // ---------------------------------------------------------------------------
@@ -69,7 +69,7 @@ func (h *BlogHandler) ListAdmin(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, posts)
+	render.JSONWithRequest(w, r, http.StatusOK, posts)
 }
 
 // CreatePost handles POST /admin/blog/posts. The author is resolved from the
@@ -90,7 +90,7 @@ func (h *BlogHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, post)
+	render.JSONWithRequest(w, r, http.StatusCreated, post)
 }
 
 // UpdatePost handles PUT /admin/blog/posts/{id}. Returns 200 on success
@@ -113,7 +113,7 @@ func (h *BlogHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, post)
+	render.JSONWithRequest(w, r, http.StatusOK, post)
 }
 
 // DeletePost handles DELETE /admin/blog/posts/{id}. Returns 200 on success
@@ -129,7 +129,7 @@ func (h *BlogHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
 // ---------------------------------------------------------------------------
@@ -144,7 +144,7 @@ func (h *BlogHandler) ListCategories(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, categories)
+	render.JSONWithRequest(w, r, http.StatusOK, categories)
 }
 
 // CreateCategory handles POST /admin/blog/categories. Returns 201 (Req 11.1).
@@ -160,7 +160,7 @@ func (h *BlogHandler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, category)
+	render.JSONWithRequest(w, r, http.StatusCreated, category)
 }
 
 // UpdateCategory handles PUT /admin/blog/categories/{id}. Returns 200 (Req 11.1).
@@ -182,7 +182,7 @@ func (h *BlogHandler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, category)
+	render.JSONWithRequest(w, r, http.StatusOK, category)
 }
 
 // DeleteCategory handles DELETE /admin/blog/categories/{id}. Returns 200
@@ -198,7 +198,7 @@ func (h *BlogHandler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +212,7 @@ func (h *BlogHandler) ListTags(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, tags)
+	render.JSONWithRequest(w, r, http.StatusOK, tags)
 }
 
 // CreateTag handles POST /admin/blog/tags. Returns 201; duplicate name yields
@@ -229,7 +229,7 @@ func (h *BlogHandler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, tag)
+	render.JSONWithRequest(w, r, http.StatusCreated, tag)
 }
 
 // DeleteTag handles DELETE /admin/blog/tags/{id}. Returns 200 (Req 11.1).
@@ -244,5 +244,5 @@ func (h *BlogHandler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

@@ -32,7 +32,7 @@ func (h *ProfileHandler) GetPublic(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, render.NewInternal(err))
 		return
 	}
-	render.JSON(w, http.StatusOK, pub)
+	render.JSONWithRequest(w, r, http.StatusOK, pub)
 }
 
 // UpdateAdmin handles PUT /admin/profile. It persists the updated profile
@@ -50,5 +50,5 @@ func (h *ProfileHandler) UpdateAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, profile)
+	render.JSONWithRequest(w, r, http.StatusOK, profile)
 }

@@ -27,7 +27,7 @@ func (h *SkillHandler) ListGrouped(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, groups)
+	render.JSONWithRequest(w, r, http.StatusOK, groups)
 }
 
 // ---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ func (h *SkillHandler) CreateCategory(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, category)
+	render.JSONWithRequest(w, r, http.StatusCreated, category)
 }
 
 // UpdateCategory handles PUT /admin/skill-categories/{id}. Returns 200 (Req 7.5).
@@ -69,7 +69,7 @@ func (h *SkillHandler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, category)
+	render.JSONWithRequest(w, r, http.StatusOK, category)
 }
 
 // DeleteCategory handles DELETE /admin/skill-categories/{id}. Returns 200 (Req 7.5).
@@ -84,7 +84,7 @@ func (h *SkillHandler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +105,7 @@ func (h *SkillHandler) CreateSkill(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, skill)
+	render.JSONWithRequest(w, r, http.StatusCreated, skill)
 }
 
 // UpdateSkill handles PUT /admin/skills/{id}. Returns 200 (Req 7.5).
@@ -127,7 +127,7 @@ func (h *SkillHandler) UpdateSkill(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, skill)
+	render.JSONWithRequest(w, r, http.StatusOK, skill)
 }
 
 // DeleteSkill handles DELETE /admin/skills/{id}. Returns 200 (Req 7.5).
@@ -142,5 +142,5 @@ func (h *SkillHandler) DeleteSkill(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

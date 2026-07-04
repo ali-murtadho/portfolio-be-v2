@@ -38,3 +38,14 @@ func (r *UserRepository) ExistsByID(ctx context.Context, id string) (bool, error
 	err := r.Pool().QueryRow(ctx, query, id).Scan(&exists)
 	return exists, err
 }
+
+// Create inserts a new user with a bcrypt password hash and populates the
+// generated ID and created_at timestamp. Returns ErrConflict if the email
+// already exists.
+func (r *UserRepository) Create(ctx context.Context, u *domain.User) error {
+	const query = `INSERT INTO users (id, email, password_hash)
+		VALUES (gen_random_uuid(), $1, $2)
+		RETURNING id, created_at`
+	row := r.Pool().QueryRow(ctx, query, u.Email, u.PasswordHash)
+	return translateError(row.Scan(&u.ID, &u.CreatedAt))
+}

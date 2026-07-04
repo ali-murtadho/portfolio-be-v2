@@ -13,6 +13,83 @@ arsitektur dan konfigurasi.
   `Authorization: Bearer <token>`.
 - **Tanggal**: field tanggal memakai format `YYYY-MM-DD`.
 
+### Response Envelope (Standar Terbaru)
+
+Semua respons API menggunakan envelope yang konsisten:
+
+**Sukses (2xx):**
+
+```json
+{
+  "status": "success",
+  "code": "OK",
+  "data": { /* resource data */ },
+  "message": "Request processed successfully",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Untuk respons `201 Created`, `code` menjadi `"CREATED"` dan `message` menjadi `"Resource created successfully"`.
+
+**Error (4xx, 5xx):**
+
+```json
+{
+  "status": "error",
+  "code": "VALIDATION_ERROR",
+  "data": null,
+  "message": "field_name is required",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Error codes:
+- `VALIDATION_ERROR` → 400
+- `UNAUTHORIZED` → 401
+- `NOT_FOUND` → 404
+- `CONFLICT` → 409
+- `UNSUPPORTED_MEDIA_TYPE` → 415
+- `PAYLOAD_TOO_LARGE` → 413
+- `RATE_LIMITED` → 429
+- `INTERNAL` → 500 (pesan disembunyikan untuk keamanan)
+
+### Debugging Error: Menggunakan CorrelationId
+
+Untuk **INTERNAL (500) errors**, pesan disengaja disembunyikan dari client demi keamanan:
+
+```json
+{
+  "status": "error",
+  "code": "INTERNAL",
+  "data": null,
+  "message": "an internal error occurred",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Untuk mengetahui penyebab error sebenarnya, gunakan **`correlationId`** untuk mencari di **server logs**:
+
+```bash
+# Cari error di log dengan correlation ID
+grep "correlationId=550e8400-e29b-41d4-a716-446655440000" /var/log/app.log
+
+# Output log akan seperti:
+# [INTERNAL_ERROR] correlationId=550e8400-e29b-41d4-a716-446655440000 error=database connection failed
+```
+
+**Setiap 500 error otomatis dicatat ke stderr** dengan format:
+```
+[INTERNAL_ERROR] correlationId=<UUID> error=<penyebab sebenarnya>
+```
+
+Jadi workflow debugging:
+1. ✅ Client menerima response dengan `correlationId`
+2. ✅ Cari `correlationId` di server logs
+3. ✅ Temukan error sebenarnya dan perbaiki
+
 Untuk kenyamanan, set variabel shell:
 
 ```bash
@@ -32,7 +109,14 @@ curl "$BASE/health"
 ```
 
 ```json
-{ "status": "ok" }
+{
+  "status": "success",
+  "code": "OK",
+  "data": null,
+  "message": "Request processed successfully",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+}
 ```
 
 ---
@@ -50,10 +134,30 @@ curl -X POST "$BASE/auth/login" \
 Respons `200`:
 
 ```json
-{ "token": "eyJhbGciOiJIUzI1NiIsIn..." }
+{
+  "status": "success",
+  "code": "OK",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsIn..."
+  },
+  "message": "Request processed successfully",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+}
 ```
 
-Kredensial salah → `401` dengan error envelope.
+Kredensial salah → `401` dengan error envelope:
+
+```json
+{
+  "status": "error",
+  "code": "UNAUTHORIZED",
+  "data": null,
+  "message": "invalid credentials",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
 
 Simpan token untuk request berikutnya:
 
@@ -68,7 +172,20 @@ curl -X POST "$BASE/auth/refresh" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Respons `200`: `{ "token": "<token baru>" }`.
+Respons `200`:
+
+```json
+{
+  "status": "success",
+  "code": "OK",
+  "data": {
+    "token": "<token baru>"
+  },
+  "message": "Request processed successfully",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
 
 ---
 
@@ -80,17 +197,26 @@ Respons `200`: `{ "token": "<token baru>" }`.
 curl "$BASE/profile"
 ```
 
+Respons `200`:
+
 ```json
 {
-  "id": "00000000-0000-0000-0000-000000000001",
-  "fullName": "Jane Doe",
-  "headline": "System Analyst",
-  "bio": "...",
-  "photoAssetId": "a1b2...",
-  "cvAssetId": "c3d4...",
-  "socialLinks": [
-    { "id": "...", "label": "GitHub", "url": "https://github.com/janedoe", "displayOrder": 0 }
-  ]
+  "status": "success",
+  "code": "OK",
+  "data": {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "fullName": "Jane Doe",
+    "headline": "System Analyst",
+    "bio": "...",
+    "photoAssetId": "a1b2...",
+    "cvAssetId": "c3d4...",
+    "socialLinks": [
+      { "id": "...", "label": "GitHub", "url": "https://github.com/janedoe", "displayOrder": 0 }
+    ]
+  },
+  "message": "Request processed successfully",
+  "timestamp": "2024-01-01T12:00:00Z",
+  "correlationId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
@@ -108,6 +234,29 @@ curl -X PUT "$BASE/admin/profile" \
     "cvAssetId": null
   }'
 ```
+
+## User creation
+
+### Buat akun user (publik)
+
+Endpoint ini menerima `email` dan `password` plaintext, akan menyimpan `password` sebagai
+bcrypt hash. Perhatian: pada implementasi saat ini route ini bersifat publik dan tidak
+memerlukan header `Authorization`.
+
+```bash
+curl -X POST "$BASE/users" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"SandiAnda123!"}'
+```
+
+Respons `201`:
+
+```json
+{ "id": "00000000-0000-0000-0000-000000000002", "email": "admin@example.com" }
+```
+
+Jika alamat email sudah terdaftar akan merespons `409` (Conflict).
+
 
 `fullName` wajib; bila kosong → `400`.
 

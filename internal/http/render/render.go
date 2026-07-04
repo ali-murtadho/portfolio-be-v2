@@ -3,52 +3,81 @@ package render
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 )
 
-// errorEnvelope is the wire shape for every non-2xx response (Req 17.1):
-//
-//	{
-//	  "error": {
-//	    "code": "VALIDATION_ERROR",
-//	    "message": "full_name is required",
-//	    "correlationId": "b1f2c3d4-..."
-//	  }
-//	}
-type errorEnvelope struct {
-	Error errorBody `json:"error"`
-}
-
-type errorBody struct {
-	Code          Code   `json:"code"`
-	Message       string `json:"message"`
-	CorrelationID string `json:"correlationId"`
-}
-
-// JSON writes a success response: it sets the JSON content type, writes the
-// given status code, and encodes payload directly. Success responses return the
-// resource JSON directly (no envelope).
+// JSON writes a success response with a standardized envelope. It sets the
+// JSON content type, writes the given status code, and encodes the payload
+// wrapped in a success envelope with status, code, timestamp, and correlationId.
 func JSON(w http.ResponseWriter, status int, payload any) {
+	code := CodeOK
+	if status == http.StatusCreated {
+		code = CodeCreated
+	}
+	JSONWithCode(w, code, payload)
+}
+
+// JSONWithCode writes a success response with a specified success code.
+// This allows callers to set CodeCreated for 201 responses while JSON() uses CodeOK.
+func JSONWithCode(w http.ResponseWriter, code SuccessCode, payload any) {
+	// Placeholder correlation ID for responses that don't have request context.
+	// In practice, handlers use JSONWithRequest which reads from context.
+	correlationID := ""
+	message := "Request processed successfully"
+	if code == CodeCreated {
+		message = "Resource created successfully"
+	}
+
+	envelope := newSuccessEnvelope(code, payload, message, correlationID)
+
+	w.Header().Set("Content-Type", "application/json")
+	status := code.HTTPStatus()
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(envelope)
+}
+
+// JSONWithRequest writes a success response with context from the request
+// (correlation ID). Use this in handlers that have *http.Request available.
+func JSONWithRequest(w http.ResponseWriter, r *http.Request, status int, payload any) {
+	code := CodeOK
+	if status == http.StatusCreated {
+		code = CodeCreated
+	}
+
+	message := "Request processed successfully"
+	if code == CodeCreated {
+		message = "Resource created successfully"
+	}
+
+	envelope := newSuccessEnvelope(code, payload, message, CorrelationID(r.Context()))
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	if payload == nil {
-		return
-	}
-	_ = json.NewEncoder(w).Encode(payload)
+	_ = json.NewEncoder(w).Encode(envelope)
 }
 
-// Error writes the uniform error envelope for err. It resolves err to an
+// Error writes the standardized error envelope for err. It resolves err to an
 // *AppError (unwrapping via errors.As); any error that is not an *AppError is
 // treated as INTERNAL (500). The request correlation ID is attached to every
 // envelope, and INTERNAL errors are sanitized so the underlying cause is never
-// exposed (Req 17.1, 17.2).
+// exposed to clients (Req 17.1, 17.2).
+// 
+// For INTERNAL errors, the actual error is logged to stderr with the
+// correlationId so developers can trace it in logs:
+//   [INTERNAL_ERROR] correlationId=<id> error=<cause>
 func Error(w http.ResponseWriter, r *http.Request, err error) {
 	appErr := asAppError(err)
+	correlationID := CorrelationID(r.Context())
 
 	message := appErr.Message
 	// Never leak internal detail for 500s; always emit the generic message.
 	if appErr.Code == CodeInternal {
 		message = genericInternalMessage
+		// Log the actual error with correlation ID for debugging
+		if appErr.Cause != nil {
+			log.Printf("[INTERNAL_ERROR] correlationId=%s error=%v", correlationID, appErr.Cause)
+		}
 	}
 
 	status := appErr.HTTPStatus
@@ -56,13 +85,7 @@ func Error(w http.ResponseWriter, r *http.Request, err error) {
 		status = appErr.Code.HTTPStatus()
 	}
 
-	envelope := errorEnvelope{
-		Error: errorBody{
-			Code:          appErr.Code,
-			Message:       message,
-			CorrelationID: CorrelationID(r.Context()),
-		},
-	}
+	envelope := newErrorEnvelope(appErr.Code, message, correlationID)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

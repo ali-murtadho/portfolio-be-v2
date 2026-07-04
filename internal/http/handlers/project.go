@@ -29,7 +29,7 @@ func (h *ProjectHandler) List(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, projects)
+	render.JSONWithRequest(w, r, http.StatusOK, projects)
 }
 
 // GetBySlug handles GET /projects/{slug}. Returns the project detail or 404
@@ -46,7 +46,7 @@ func (h *ProjectHandler) GetBySlug(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, project)
+	render.JSONWithRequest(w, r, http.StatusOK, project)
 }
 
 // Create handles POST /admin/projects. Returns 201 on success (Req 5.1).
@@ -63,7 +63,7 @@ func (h *ProjectHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusCreated, project)
+	render.JSONWithRequest(w, r, http.StatusCreated, project)
 }
 
 // Update handles PUT /admin/projects/{id}. Returns 200 on success (Req 5.6).
@@ -86,7 +86,7 @@ func (h *ProjectHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, project)
+	render.JSONWithRequest(w, r, http.StatusOK, project)
 }
 
 // Delete handles DELETE /admin/projects/{id}. Returns 200 on success (Req 5.6).
@@ -102,5 +102,5 @@ func (h *ProjectHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

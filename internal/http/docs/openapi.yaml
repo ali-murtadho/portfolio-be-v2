@@ -7,6 +7,139 @@ info:
 
     Endpoint `/admin/*` dan `/auth/refresh` membutuhkan header
     `Authorization: Bearer <token>`.
+
+    ## Response Envelope (Applies to ALL Endpoints)
+
+    **PENTING**: Semua respons API menggunakan envelope yang konsisten di bawah ini.
+    Struktur ini berlaku untuk SEMUA endpoint, baik 2xx maupun 4xx/5xx responses.
+
+    ### Success Response (2xx)
+    Untuk semua respons sukses (status 200, 201, dll):
+
+    ```json
+    {
+      "status": "success",
+      "code": "OK" | "CREATED",
+      "data": { /* resource data */ },
+      "message": "Request processed successfully",
+      "timestamp": "2024-01-01T12:00:00Z",
+      "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+    }
+    ```
+
+    Keterangan:
+    - `status`: Selalu `"success"` untuk respons 2xx
+    - `code`: 
+      - `OK` untuk respons 200 (GET, PUT, PATCH)
+      - `CREATED` untuk respons 201 (POST)
+    - `data`: Resource atau array data yang dikembalikan (struktur bervariasi per endpoint)
+    - `message`: Pesan deskriptif ("Request processed successfully" atau "Resource created successfully")
+    - `timestamp`: Waktu respons dalam format RFC3339 (ISO 8601)
+    - `correlationId`: UUID unik untuk tracking dan debugging request
+
+    ### Error Response (4xx, 5xx)
+    Untuk semua respons error:
+
+    ```json
+    {
+      "status": "error",
+      "code": "VALIDATION_ERROR",
+      "data": null,
+      "message": "Deskripsi error spesifik (cth: field_name is required)",
+      "timestamp": "2024-01-01T12:00:00Z",
+      "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+    }
+    ```
+
+    Keterangan:
+    - `status`: Selalu `"error"` untuk respons non-2xx
+    - `code`: Error code stabil dan terdokumentasi:
+      - `VALIDATION_ERROR` → HTTP 400 (input validation gagal)
+      - `UNAUTHORIZED` → HTTP 401 (token tidak valid/expired)
+      - `NOT_FOUND` → HTTP 404 (resource tidak ditemukan)
+      - `CONFLICT` → HTTP 409 (duplikat/conflict)
+      - `UNSUPPORTED_MEDIA_TYPE` → HTTP 415 (content-type tidak didukung)
+      - `PAYLOAD_TOO_LARGE` → HTTP 413 (file terlalu besar)
+      - `RATE_LIMITED` → HTTP 429 (terlalu banyak request)
+      - `INTERNAL` → HTTP 500 (server error - pesan disembunyikan untuk keamanan)
+    - `data`: Selalu `null` untuk error
+    - `message`: Pesan error yang informatif (untuk INTERNAL, pesan standar untuk keamanan)
+    - `correlationId`: UUID unik untuk tracking error di logs
+
+    ### Contoh Real-World
+    **GET /profile** (sukses):
+    ```json
+    {
+      "status": "success",
+      "code": "OK",
+      "data": {
+        "id": "550e8400-e29b-41d4-a716-446655440001",
+        "fullName": "Jane Doe",
+        "headline": "System Analyst",
+        "bio": "...",
+        "socialLinks": [...]
+      },
+      "message": "Request processed successfully",
+      "timestamp": "2024-01-01T12:00:00Z",
+      "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+    }
+    ```
+
+    **POST /admin/projects** (sukses, created):
+    ```json
+    {
+      "status": "success",
+      "code": "CREATED",
+      "data": {
+        "id": "550e8400-e29b-41d4-a716-446655440002",
+        "title": "Portfolio System",
+        "slug": "portfolio-system",
+        "technologies": [...]
+      },
+      "message": "Resource created successfully",
+      "timestamp": "2024-01-01T12:00:00Z",
+      "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+    }
+    ```
+
+    **GET /projects/invalid-slug** (error 404):
+    ```json
+    {
+      "status": "error",
+      "code": "NOT_FOUND",
+      "data": null,
+      "message": "project not found",
+      "timestamp": "2024-01-01T12:00:00Z",
+      "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+    }
+    ```
+
+    ### Debugging 500 INTERNAL Errors
+
+    Ketika terjadi 500 error, pesan disengaja disembunyikan untuk keamanan:
+
+    ```json
+    {
+      "status": "error",
+      "code": "INTERNAL",
+      "data": null,
+      "message": "an internal error occurred",
+      "timestamp": "2024-01-01T12:00:00Z",
+      "correlationId": "550e8400-e29b-41d4-a716-446655440000"
+    }
+    ```
+
+    Untuk mengetahui penyebab error sebenarnya, gunakan `correlationId` untuk mencari di server logs:
+
+    ```
+    [INTERNAL_ERROR] correlationId=550e8400-e29b-41d4-a716-446655440000 error=<actual error cause>
+    ```
+
+    **Workflow debugging:**
+    1. Client menerima response dengan `correlationId`
+    2. Cari `correlationId` di server logs
+    3. Temukan error sebenarnya dengan pattern `[INTERNAL_ERROR] correlationId=<UUID>`
+    4. Analisis dan perbaiki error
   version: 1.0.0
 servers:
   - url: /api/v1
@@ -40,11 +173,16 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: ok
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelopeOK'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            example: ok
 
   /auth/login:
     post:
@@ -72,7 +210,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenResponse'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelopeOK'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          token:
+                            type: string
+                            example: eyJhbGciOiJIUzI1NiIsIn...
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -80,15 +227,60 @@ paths:
     post:
       tags: [Auth]
       summary: Refresh token
+      security:
+        - bearerAuth: []
       responses:
         '200':
           description: Token JWT baru
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenResponse'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelopeOK'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          token:
+                            type: string
+                            example: eyJhbGciOiJIUzI1NiIsIn...
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /users:
+    post:
+      tags: [Auth]
+      summary: Create a new user (email + password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserInput'
+      responses:
+        '201':
+          description: Created user (id + email)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelopeCREATED'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          email:
+                            type: string
+                            format: email
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /profile:
     get:
@@ -101,12 +293,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelopeOK'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Profile'
 
   /admin/profile:
     put:
       tags: [Profile]
       summary: Update profil (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -119,7 +318,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelopeOK'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Profile'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -129,6 +333,8 @@ paths:
     post:
       tags: [Social Links]
       summary: Buat social link (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -151,6 +357,8 @@ paths:
     put:
       tags: [Social Links]
       summary: Update social link (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -175,6 +383,8 @@ paths:
     delete:
       tags: [Social Links]
       summary: Hapus social link (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -204,6 +414,8 @@ paths:
     post:
       tags: [Technologies]
       summary: Buat teknologi (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -233,6 +445,8 @@ paths:
     delete:
       tags: [Technologies]
       summary: Hapus teknologi (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -290,6 +504,8 @@ paths:
     post:
       tags: [Projects]
       summary: Buat proyek (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -312,6 +528,8 @@ paths:
     put:
       tags: [Projects]
       summary: Update proyek (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -336,6 +554,8 @@ paths:
     delete:
       tags: [Projects]
       summary: Hapus proyek (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -365,6 +585,8 @@ paths:
     post:
       tags: [Skills]
       summary: Buat kategori skill (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -387,6 +609,8 @@ paths:
     put:
       tags: [Skills]
       summary: Update kategori skill (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -411,6 +635,8 @@ paths:
     delete:
       tags: [Skills]
       summary: Hapus kategori skill (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -425,6 +651,8 @@ paths:
     post:
       tags: [Skills]
       summary: Buat skill (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -447,6 +675,8 @@ paths:
     put:
       tags: [Skills]
       summary: Update skill (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -471,6 +701,8 @@ paths:
     delete:
       tags: [Skills]
       summary: Hapus skill (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -500,6 +732,8 @@ paths:
     post:
       tags: [Experience]
       summary: Buat pengalaman (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -522,6 +756,8 @@ paths:
     put:
       tags: [Experience]
       summary: Update pengalaman (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -546,6 +782,8 @@ paths:
     delete:
       tags: [Experience]
       summary: Hapus pengalaman (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -575,6 +813,8 @@ paths:
     post:
       tags: [Education]
       summary: Buat pendidikan (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -597,6 +837,8 @@ paths:
     put:
       tags: [Education]
       summary: Update pendidikan (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -621,6 +863,8 @@ paths:
     delete:
       tags: [Education]
       summary: Hapus pendidikan (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -650,6 +894,8 @@ paths:
     post:
       tags: [Certifications]
       summary: Buat sertifikasi (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -672,6 +918,8 @@ paths:
     put:
       tags: [Certifications]
       summary: Update sertifikasi (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -696,6 +944,8 @@ paths:
     delete:
       tags: [Certifications]
       summary: Hapus sertifikasi (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -741,6 +991,8 @@ paths:
     get:
       tags: [Messages]
       summary: List pesan (admin, urut dibuat desc)
+      security:
+        - bearerAuth: []
       responses:
         '200':
           description: Daftar pesan
@@ -757,6 +1009,8 @@ paths:
     patch:
       tags: [Messages]
       summary: Tandai pesan sudah dibaca (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -775,6 +1029,8 @@ paths:
     delete:
       tags: [Messages]
       summary: Hapus pesan (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -811,6 +1067,8 @@ paths:
     post:
       tags: [Media]
       summary: Upload media (admin, multipart)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -892,6 +1150,8 @@ paths:
     get:
       tags: [Blog]
       summary: List semua post (admin, draft + published)
+      security:
+        - bearerAuth: []
       responses:
         '200':
           description: Daftar post
@@ -906,6 +1166,8 @@ paths:
     post:
       tags: [Blog]
       summary: Buat post (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -928,6 +1190,8 @@ paths:
     put:
       tags: [Blog]
       summary: Update post (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -952,6 +1216,8 @@ paths:
     delete:
       tags: [Blog]
       summary: Hapus post (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -966,6 +1232,8 @@ paths:
     get:
       tags: [Blog]
       summary: List kategori blog (admin)
+      security:
+        - bearerAuth: []
       responses:
         '200':
           description: Daftar kategori
@@ -980,6 +1248,8 @@ paths:
     post:
       tags: [Blog]
       summary: Buat kategori blog (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1007,6 +1277,8 @@ paths:
     put:
       tags: [Blog]
       summary: Update kategori blog (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       requestBody:
@@ -1035,6 +1307,8 @@ paths:
     delete:
       tags: [Blog]
       summary: Hapus kategori blog (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -1049,6 +1323,8 @@ paths:
     get:
       tags: [Blog]
       summary: List tag blog (admin)
+      security:
+        - bearerAuth: []
       responses:
         '200':
           description: Daftar tag
@@ -1063,6 +1339,8 @@ paths:
     post:
       tags: [Blog]
       summary: Buat tag blog (admin)
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -1090,6 +1368,8 @@ paths:
     delete:
       tags: [Blog]
       summary: Hapus tag blog (admin)
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdPath'
       responses:
@@ -1104,6 +1384,8 @@ paths:
     get:
       tags: [Dashboard]
       summary: Ringkasan dashboard (admin)
+      security:
+        - bearerAuth: []
       responses:
         '200':
           description: Ringkasan
@@ -1177,28 +1459,93 @@ components:
   schemas:
     ErrorEnvelope:
       type: object
+      required: [status, code, message, timestamp, correlationId]
       properties:
-        error:
+        status:
+          type: string
+          enum: [error]
+          example: error
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - UNAUTHORIZED
+            - NOT_FOUND
+            - CONFLICT
+            - PAYLOAD_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - RATE_LIMITED
+            - INTERNAL
+          example: VALIDATION_ERROR
+        data:
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: full_name is required
+        timestamp:
+          type: string
+          format: date-time
+          example: '2024-01-01T12:00:00Z'
+        correlationId:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+
+    SuccessEnvelopeOK:
+      type: object
+      required: [status, code, data, message, timestamp, correlationId]
+      properties:
+        status:
+          type: string
+          enum: [success]
+          example: success
+        code:
+          type: string
+          enum: [OK]
+          example: OK
+        data:
           type: object
-          properties:
-            code:
-              type: string
-              enum:
-                - VALIDATION_ERROR
-                - UNAUTHORIZED
-                - NOT_FOUND
-                - CONFLICT
-                - PAYLOAD_TOO_LARGE
-                - UNSUPPORTED_MEDIA_TYPE
-                - RATE_LIMITED
-                - INTERNAL
-              example: VALIDATION_ERROR
-            message:
-              type: string
-              example: full_name is required
-            correlationId:
-              type: string
-              format: uuid
+          nullable: true
+          description: Resource data (varies by endpoint)
+        message:
+          type: string
+          example: Request processed successfully
+        timestamp:
+          type: string
+          format: date-time
+          example: '2024-01-01T12:00:00Z'
+        correlationId:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+
+    SuccessEnvelopeCREATED:
+      type: object
+      required: [status, code, data, message, timestamp, correlationId]
+      properties:
+        status:
+          type: string
+          enum: [success]
+          example: success
+        code:
+          type: string
+          enum: [CREATED]
+          example: CREATED
+        data:
+          type: object
+          description: Created resource data (varies by endpoint)
+        message:
+          type: string
+          example: Resource created successfully
+        timestamp:
+          type: string
+          format: date-time
+          example: '2024-01-01T12:00:00Z'
+        correlationId:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
 
     TokenResponse:
       type: object
@@ -1206,6 +1553,28 @@ components:
         token:
           type: string
           example: eyJhbGciOiJIUzI1NiIsIn...
+
+    CreateUserInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        password:
+          type: string
+          example: SandiAnda123!
+
+    CreatedUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
 
     Profile:
       type: object

@@ -26,5 +26,5 @@ func (h *DashboardHandler) Get(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, summary)
+	render.JSONWithRequest(w, r, http.StatusOK, summary)
 }

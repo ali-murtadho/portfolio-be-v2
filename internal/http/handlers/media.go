@@ -90,7 +90,7 @@ func (h *MediaHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusCreated, uploadResponse{
+	render.JSONWithRequest(w, r, http.StatusCreated, uploadResponse{
 		Reference:   asset.Reference,
 		URL:         h.referenceURL(asset.Reference),
 		ContentType: asset.ContentType,

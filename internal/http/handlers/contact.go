@@ -32,5 +32,5 @@ func (h *ContactHandler) Create(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, msg)
+	render.JSONWithRequest(w, r, http.StatusCreated, msg)
 }

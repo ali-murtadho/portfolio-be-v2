@@ -26,7 +26,7 @@ func (h *MessageHandler) List(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, messages)
+	render.JSONWithRequest(w, r, http.StatusOK, messages)
 }
 
 // MarkRead handles PATCH /admin/messages/{id}/read. Sets is_read = true and
@@ -42,7 +42,7 @@ func (h *MessageHandler) MarkRead(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 // Delete handles DELETE /admin/messages/{id}. Removes the message and returns
@@ -58,5 +58,5 @@ func (h *MessageHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

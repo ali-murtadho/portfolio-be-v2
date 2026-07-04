@@ -28,7 +28,7 @@ func (h *CertificationHandler) List(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, certifications)
+	render.JSONWithRequest(w, r, http.StatusOK, certifications)
 }
 
 // Create handles POST /admin/certifications. Returns 201; a malformed
@@ -45,7 +45,7 @@ func (h *CertificationHandler) Create(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, cert)
+	render.JSONWithRequest(w, r, http.StatusCreated, cert)
 }
 
 // Update handles PUT /admin/certifications/{id}. Returns 200 (Req 10.3).
@@ -67,7 +67,7 @@ func (h *CertificationHandler) Update(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, cert)
+	render.JSONWithRequest(w, r, http.StatusOK, cert)
 }
 
 // Delete handles DELETE /admin/certifications/{id}. Returns 200 (Req 10.3).
@@ -82,5 +82,5 @@ func (h *CertificationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

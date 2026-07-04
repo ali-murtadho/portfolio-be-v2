@@ -26,7 +26,7 @@ func (h *TechnologyHandler) List(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, techs)
+	render.JSONWithRequest(w, r, http.StatusOK, techs)
 }
 
 // Create handles POST /admin/technologies. Returns 201 on success (Req 6.1).
@@ -43,7 +43,7 @@ func (h *TechnologyHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusCreated, tech)
+	render.JSONWithRequest(w, r, http.StatusCreated, tech)
 }
 
 // Delete handles DELETE /admin/technologies/{id}. Returns 200 on success (Req 6.3).
@@ -59,5 +59,5 @@ func (h *TechnologyHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

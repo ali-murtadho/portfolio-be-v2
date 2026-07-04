@@ -33,7 +33,7 @@ func (h *SocialLinkHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusCreated, link)
+	render.JSONWithRequest(w, r, http.StatusCreated, link)
 }
 
 // Update handles PUT /admin/social-links/{id}. Returns 200 on success (Req 4.2).
@@ -56,7 +56,7 @@ func (h *SocialLinkHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, link)
+	render.JSONWithRequest(w, r, http.StatusOK, link)
 }
 
 // Delete handles DELETE /admin/social-links/{id}. Returns 200 on success (Req 4.2).
@@ -72,5 +72,5 @@ func (h *SocialLinkHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

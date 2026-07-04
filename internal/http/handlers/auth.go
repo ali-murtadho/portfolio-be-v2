@@ -68,7 +68,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, tokenResponse{Token: token})
+	render.JSONWithRequest(w, r, http.StatusOK, tokenResponse{Token: token})
 }
 
 // Refresh handles POST /auth/refresh. It extracts the Bearer token from the
@@ -87,7 +87,7 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, http.StatusOK, tokenResponse{Token: newToken})
+	render.JSONWithRequest(w, r, http.StatusOK, tokenResponse{Token: newToken})
 }
 
 // extractBearerToken pulls the token value from an "Authorization: Bearer <token>"

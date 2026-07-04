@@ -28,7 +28,7 @@ func (h *EducationHandler) List(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, education)
+	render.JSONWithRequest(w, r, http.StatusOK, education)
 }
 
 // Create handles POST /admin/education. Returns 201; an end date before the
@@ -45,7 +45,7 @@ func (h *EducationHandler) Create(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, edu)
+	render.JSONWithRequest(w, r, http.StatusCreated, edu)
 }
 
 // Update handles PUT /admin/education/{id}. Returns 200 (Req 9.3).
@@ -67,7 +67,7 @@ func (h *EducationHandler) Update(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, edu)
+	render.JSONWithRequest(w, r, http.StatusOK, edu)
 }
 
 // Delete handles DELETE /admin/education/{id}. Returns 200 (Req 9.3).
@@ -82,5 +82,5 @@ func (h *EducationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

@@ -157,6 +157,12 @@ Interactive documentation is available at `GET /api/v1/docs` (Swagger UI), backe
 by the OpenAPI spec served at `GET /api/v1/docs/openapi.yaml`. The spec source
 lives at `internal/http/docs/openapi.yaml` and is embedded into the binary.
 
+Note: There is a `POST /users` endpoint that creates a user given `email` and
+`password`. The password is stored as a bcrypt hash. In the current codebase
+this route is registered as public (no Authorization header required). If you
+intend to restrict user creation to admins, move the route under the protected
+admin group in `internal/http/router/router.go` and update the OpenAPI spec.
+
 ### Health
 
 | Method | Path | Description |

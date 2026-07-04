@@ -28,7 +28,7 @@ func (h *ExperienceHandler) List(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, experiences)
+	render.JSONWithRequest(w, r, http.StatusOK, experiences)
 }
 
 // Create handles POST /admin/experience. Returns 201; an end date before the
@@ -45,7 +45,7 @@ func (h *ExperienceHandler) Create(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusCreated, exp)
+	render.JSONWithRequest(w, r, http.StatusCreated, exp)
 }
 
 // Update handles PUT /admin/experience/{id}. Returns 200 (Req 8.5).
@@ -67,7 +67,7 @@ func (h *ExperienceHandler) Update(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, exp)
+	render.JSONWithRequest(w, r, http.StatusOK, exp)
 }
 
 // Delete handles DELETE /admin/experience/{id}. Returns 200 (Req 8.5).
@@ -82,5 +82,5 @@ func (h *ExperienceHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err)
 		return
 	}
-	render.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	render.JSONWithRequest(w, r, http.StatusOK, map[string]string{"status": "deleted"})
 }

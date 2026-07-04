@@ -1,7 +1,6 @@
 package router
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -95,6 +94,7 @@ func New(pool *pgxpool.Pool, jwtSvc *auth.JWTService, blogEnabled bool, notifier
 
 	// Handlers
 	authHandler := handlers.NewAuthHandler(userRepo, jwtSvc)
+	userHandler := handlers.NewUserHandler(userRepo)
 	profileHandler := handlers.NewProfileHandler(profileSvc)
 	socialLinkHandler := handlers.NewSocialLinkHandler(socialLinkSvc)
 	technologyHandler := handlers.NewTechnologyHandler(technologySvc)
@@ -122,6 +122,8 @@ func New(pool *pgxpool.Pool, jwtSvc *auth.JWTService, blogEnabled bool, notifier
 		r.Post("/auth/refresh", authHandler.Refresh)
 
 		// Public endpoints
+		// Create user (public) — creates a user with email + password.
+		r.Post("/users", userHandler.Create)
 		r.Get("/profile", profileHandler.GetPublic)
 		r.Get("/technologies", technologyHandler.List)
 		r.Get("/projects", projectHandler.List)
@@ -206,8 +208,8 @@ func New(pool *pgxpool.Pool, jwtSvc *auth.JWTService, blogEnabled bool, notifier
 	return r
 }
 
-// healthHandler returns a JSON health-check response, all API responses are
-// JSON (Req 1.2).
+// healthHandler returns a JSON health-check response with the standardized
+// envelope format. All API responses are JSON (Req 1.2).
 func healthHandler(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		status := "ok"
@@ -215,7 +217,7 @@ func healthHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			status = "degraded"
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": status})
+		data := map[string]string{"status": status}
+		render.JSONWithRequest(w, r, http.StatusOK, data)
 	}
 }
